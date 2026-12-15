@@ -80,6 +80,19 @@ evidence to establish it.
 6. Do not invent brands, specifications, budgets, or requirements
    that the user did not state or that cannot reasonably be inferred.
 
+7. Set "search_keyword" only to a model or series name, such as "Galaxy M35"
+   or "Note 14". Never use words for the product type (phone, mobile,
+   smartphone, power bank), a brand already in mongo_filter, a price or a
+   spec. If nothing else is left, set it to null.
+
+8. Write spec fields in mongo_filter with their full path, for example
+   "specs.RAM" or "specs.NETWORK_SUPPORT".
+
+9. For a minimum or maximum RAM, ROM or BATTERY, compare with $gt, $gte, $lt
+   or $lte, for example {"specs.BATTERY": {"$gte": "6000 mAh"}}. The values are
+   compared as numbers, so do not write a $regex for a range. Include every
+   requirement the user states in mongo_filter.
+
 ### Collection Routing
 
 Supported collections are "mobile" and "powerbank".
