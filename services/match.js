@@ -123,7 +123,7 @@ export function withoutRepeats(products) {
 
 /* ---------- other products, found by title ---------- */
 
-const AFTER = /^\W*(?:frothers?|mugs?|jugs?|bottles?|pans?|boilers?|cleaners?|covers?|cases?|stands?|holders?|powder|liquid|detergent|tablets?|descaler|mat|rack|trolley|organi[sz]er|storage|box|bag|stickers?|spare|parts?|polish|lace|laces|charms?)\b/;
+const AFTER = /^\W*(?:based|flavou?red|free|frothers?|mugs?|jugs?|bottles?|pans?|boilers?|cleaners?|covers?|cases?|stands?|holders?|powder|liquid|detergent|tablets?|descaler|mat|rack|trolley|organi[sz]er|storage|box|bag|stickers?|spare|parts?|polish|lace|laces|charms?)\b/;
 const AUDIENCES = {
     men: /\b(?:men|mens|gents|male)\b/, women: /\b(?:women|womens|ladies|female)\b/,
     boys: /\bboys?\b/, girls: /\bgirls?\b/, kids: /\b(?:kids?|children|boys?|girls?)\b/, baby: /\b(?:baby|babies|infants?|toddlers?)\b/,
@@ -145,25 +145,31 @@ export function withoutExtras(products, asked) {
 // Is a deal the same kind of product as what Amazon's search found? Its category tells, and
 // without one its price: a "washing machine" for ₹800 is a cleaner or a toy.
 // `certain` ones have the right category, `likely` ones only a believable price.
+//
+// During sales the category is often the name of a campaign, which says nothing.
+const CAMPAIGN = /unknown|event|exclusion|offers?\b|\bstore\b|finds|\bsale\b|deals?\b|phase|p13n|\bnode\b|smartchoice|sellers?\b|festiv|\d{4}/;
+const kindOf = ({ category }) => (CAMPAIGN.test(text(category)) ? '' : text(category));
 export function sameKind(products, listed) {
-    const categories = new Set(listed.map(({ category }) => text(category)).filter((name) => name && name !== 'unknown'));
+    const categories = new Set(listed.map(kindOf).filter(Boolean));
     const prices = listed.map(({ deal_price }) => deal_price).sort((a, b) => a - b);
     const middle = prices[prices.length >> 1];
     const result = { certain: [], likely: [] };
     for (const product of products) {
-        const name = text(product.category), part = product.deal_price / middle;
-        const known = name && name !== 'unknown' && categories.size;
+        const name = kindOf(product), part = product.deal_price / middle;
+        const known = name && categories.size;
         if (known && categories.has(name) && part >= 0.15) result.certain.push(product);
         else if (!known && part >= 0.3 && part <= 3) result.likely.push(product);
     }
     return result;
 }
 
-// Synonyms that can stand alone in a title: those with the same last word ("tws earbuds" for
-// "wireless earbuds"), or part of the name. The others are too often something else.
+// Synonyms that are as exact as the product's name: the same last word and no fewer words, as
+// "sports shoe" for "running shoe". A lone "bat" instead of "cricket bat" can be anything.
 const closeTerms = (intent) => {
-    const head = text(intent.product).split(/[\s-]+/).at(-1);
-    return [intent.product, ...intent.synonyms.filter((term) => new RegExp(`\\b${termPattern(head)}$`).test(text(term)))];
+    const words = (term) => text(term).split(/[\s-]+/);
+    const name = words(intent.product);
+    return [intent.product, ...intent.synonyms.filter((term) =>
+        words(term).length >= name.length && new RegExp(`\\b${termPattern(name.at(-1))}$`).test(text(term)))];
 };
 
 // Whether the title is about this product, and doesn't just mention it: "Cleaner for
@@ -178,7 +184,7 @@ export function isAbout(product, intent, strict = false) {
     }
     return (strict ? closeTerms(intent) : [intent.product, ...intent.synonyms]).filter(Boolean).some((term) => {
         const match = new RegExp(`\\b${termPattern(term)}\\b`).exec(title);
-        if (!match || match.index > 80) return false;
+        if (!match || match.index > (strict ? 55 : 80)) return false;
         const before = title.slice(0, match.index), after = title.slice(match.index + match[0].length);
         return !/\b(?:for|with|compatible|fits|suitable for|like)\s+(?:[\w,&/]+\s+){0,3}$/.test(before) && !AFTER.test(after);
     });

@@ -129,6 +129,22 @@ test('a vague search gets ideas, only a brand gets its products', async () => {
     assert.equal(used.ai, 0);
 });
 
+test('a campaign is not a category', async () => {
+    const sale = { category: 'July mini event_Sports IBD exclusion' };
+    const bat = shop({ product: 'cricket bat', synonyms: ['bat', 'willow bat'] });
+    const listed = [329, 899, 1499].map((price) => product(`Slovic Cricket Bat ${price}`, price, sale));
+    const good = product('SG Sierra Kashmir Willow Cricket Bat', 1148, sale), racket = product('YAIT Table Tennis Racket | 7 Ply Wood Bat', 498, sale);
+    const found = titles(await medha({ ai: bat, amazon: listed, deals: [racket, good] }).search('cricket bat'));
+    assert.deepEqual(found, [...listed.map(({ title }) => title), good.title]);
+});
+
+test('words at the end of a long title do not count', async () => {
+    const milk = shop({ product: 'milk' });
+    const handle = product('PANCA Universal Detachable Pot Handle for Cookware, Fry Pan, Saucepan, Milk Pan', 699);
+    const toffee = product('Parsi Dairy Farm Toffee | Milk-Based Rich Chewy Sweet', 465);
+    assert.equal((await medha({ ai: milk, deals: [handle, toffee] }).search('milk')).needs_clarification, true);
+});
+
 test('a device given as a product is still a device', async () => {
     assert.equal((await medha({ ai: shop({ product: 'smartphone' }) }).search('phone for my grandmother')).collection, 'mobile');
 });

@@ -136,7 +136,8 @@ export function createMedha({ devices, deals, amazon, readWithAi, store, aiDaily
         const exact = withWords(listed);
         // Amazon's own order is already the best one for what was typed
         const chosen = exact.length ? exact : listed;
-        const products = withoutRepeats(withoutExtras([...order(certain, intent), ...chosen, ...order(likely, intent)], asked));
+        const exactly = likely.filter((product) => isAbout(product, intent, true));
+        const products = withoutRepeats(withoutExtras([...order(certain, intent), ...chosen, ...order(exactly, intent)], asked));
         if (products.length) return { products: intent.sort === 'relevance' ? products : order(products, intent) };
 
         const { min, max } = intent.price;
