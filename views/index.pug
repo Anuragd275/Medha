@@ -235,15 +235,15 @@ html(lang="en" data-theme="system")
         form#query-form(data-endpoint=(typeof endpoint !== 'undefined' ? endpoint : '/api/search') novalidate)
           .query-box
             label.sr-only(for="prompt") Your question
-            textarea#prompt(name="prompt" placeholder="e.g. Realme phones under 20,000" required)
+            textarea#prompt(name="prompt" placeholder="e.g. Running shoes for men under 2,000" required)
             .query-actions
               span.hint Press Ctrl + Enter to send
               button#submit.btn-primary(type="submit") Search
 
         .chips.examples(aria-label="Example searches")
           button.chip(type="button") Realme phones under 20,000
-          button.chip(type="button") 5G phones with 6000mAh battery
-          button.chip(type="button") Best phones under 15,000
+          button.chip(type="button") Washing machine under 15,000
+          button.chip(type="button") Boat earbuds
 
         section#result.result(hidden aria-live="polite")
           p#question.question(hidden)
@@ -320,20 +320,22 @@ html(lang="en" data-theme="system")
           var refinement = data && data.refinement;
 
           // Refinement question and chips
-          if (refinement && refinement.question) {
-            question.textContent = refinement.question;
+          var asks = data && data.needs_clarification;
+          var say = asks ? data.refinement_question : data && data.notice;
+          if (say) {
+            question.textContent = say;
             question.hidden = false;
           } else {
             question.hidden = true;
           }
 
           chips.textContent = '';
-          var chipList = (refinement && refinement.chips) || [];
+          var chipList = (asks ? data.quick_chips : refinement && refinement.chips) || [];
           chipList.forEach(function (label) {
             var b = el('button', 'chip refine-chip', label);
             b.type = 'button';
             b.addEventListener('click', function () {
-              prompt.value = (prompt.value.trim() + ' ' + label).trim();
+              prompt.value = asks ? label : (prompt.value.trim() + ' ' + label).trim();
               search(prompt.value);
             });
             chips.appendChild(b);
