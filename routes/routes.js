@@ -2,12 +2,14 @@ import { createHash } from 'node:crypto';
 import express from 'express';
 
 const SEARCHES_PER_MINUTE = 30;
+// The app has the same limit, in utils/searchText.mjs
+export const MAX_QUERY_LENGTH = 100;
 
 export function createRoutes({ search, store }) {
     const routes = express.Router();
 
     // Homescreen
-    routes.get('/', (req, res) => res.render('index', { title: 'Medha', endpoint: '/api/search' }));
+    routes.get('/', (req, res) => res.render('index', { title: 'Medha', endpoint: '/api/search', maxLength: MAX_QUERY_LENGTH }));
 
     // Health check endpoint
     routes.get('/api/health', (req, res) => {
@@ -17,6 +19,10 @@ export function createRoutes({ search, store }) {
     routes.get('/api/search', async (req, res) => {
         const query = typeof req.query.q === 'string' ? req.query.q.trim() : '';
         if (!query) return res.status(400).json({ error: 'Search query required' });
+        // Refused before anything is asked: neither the database nor the model sees it
+        if (query.length > MAX_QUERY_LENGTH) {
+            return res.status(400).json({ error: `Searches can have at most ${MAX_QUERY_LENGTH} characters.` });
+        }
 
         try {
             // Only a scrambled address is kept, for this minute

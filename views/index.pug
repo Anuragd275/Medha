@@ -235,7 +235,7 @@ html(lang="en" data-theme="system")
         form#query-form(data-endpoint=(typeof endpoint !== 'undefined' ? endpoint : '/api/search') novalidate)
           .query-box
             label.sr-only(for="prompt") Your question
-            textarea#prompt(name="prompt" placeholder="e.g. Running shoes for men under 2,000" required)
+            textarea#prompt(name="prompt" placeholder="e.g. Running shoes for men under 2,000" maxlength=maxLength required)
             .query-actions
               span.hint Press Ctrl + Enter to send
               button#submit.btn-primary(type="submit") Search

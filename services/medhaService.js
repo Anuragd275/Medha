@@ -197,7 +197,7 @@ export function createMedha({ devices, deals, amazon, readWithAi, store, aiDaily
     });
 
     return async function search(rawText, page = 1) {
-        const text = String(rawText ?? '').trim().slice(0, 200);
+        const text = String(rawText ?? '').trim();
         const intent = await understand(text);
 
         if (intent.kind === 'vague') {
